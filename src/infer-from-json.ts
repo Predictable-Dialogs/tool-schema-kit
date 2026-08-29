@@ -3,6 +3,13 @@ import type { FieldNode, SchemaTree } from './types';
 type IdFactory = () => string;
 
 const ROOT_ID = 'root';
+const NULLABLE_FIELD_TYPES = new Set<FieldNode['type']>([
+  'string',
+  'number',
+  'integer',
+  'boolean',
+  'enum',
+]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -145,22 +152,34 @@ function getArrayItemNode(input: {
   const objectValues = input.values.filter(isRecord);
   if (objectValues.length > 0) {
     const merged: Record<string, unknown> = {};
+    const nullableKeys = new Set<string>();
     for (const value of objectValues) {
       for (const [key, childValue] of Object.entries(value)) {
+        if (childValue === null) {
+          nullableKeys.add(key);
+        }
         if (!Object.prototype.hasOwnProperty.call(merged, key) || merged[key] === null) {
           merged[key] = childValue;
         }
       }
     }
 
-    const childIds = Object.entries(merged).map(([name, value]) =>
-      addInferredNode({
+    const childIds = Object.entries(merged).map(([name, value]) => {
+      const childId = addInferredNode({
         name,
         value,
         nodes: input.nodes,
         getId: input.getId,
-      }),
-    );
+      });
+      const child = input.nodes[childId];
+      if (nullableKeys.has(name) && child && canBeNullable(child)) {
+        input.nodes[childId] = {
+          ...child,
+          nullable: true,
+        };
+      }
+      return childId;
+    });
 
     return {
       id: input.id,
@@ -182,11 +201,7 @@ function getArrayItemNode(input: {
 
   if (
     input.values.some((value) => value === null) &&
-    (node.type === 'string' ||
-      node.type === 'number' ||
-      node.type === 'integer' ||
-      node.type === 'boolean' ||
-      node.type === 'enum')
+    canBeNullable(node)
   ) {
     return {
       ...node,
@@ -195,4 +210,8 @@ function getArrayItemNode(input: {
   }
 
   return node;
+}
+
+function canBeNullable(node: FieldNode): boolean {
+  return NULLABLE_FIELD_TYPES.has(node.type);
 }

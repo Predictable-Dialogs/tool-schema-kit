@@ -106,7 +106,7 @@ function getObjectNode(
   },
   schema: Record<string, unknown>,
 ): FieldNode {
-  if (schema.additionalProperties !== undefined && schema.additionalProperties !== false) {
+  if (schema.additionalProperties !== undefined && typeof schema.additionalProperties !== 'boolean') {
     throw new UnsupportedSchemaError('additionalProperties', input.path);
   }
 
@@ -194,8 +194,26 @@ function getEnumNode(input: {
   if (schemaType !== 'string') {
     throw new Error(`Enum schema at "${input.path}" must use type "string".`);
   }
-  if (!Array.isArray(input.schema.enum) || input.schema.enum.some((value) => typeof value !== 'string')) {
+  if (!Array.isArray(input.schema.enum)) {
     throw new Error(`Enum schema at "${input.path}" must contain only string values.`);
+  }
+
+  const enumValues: string[] = [];
+  for (const value of input.schema.enum) {
+    if (typeof value === 'string') {
+      enumValues.push(value);
+      continue;
+    }
+
+    if (value === null && input.nullable) {
+      continue;
+    }
+
+    throw new Error(
+      input.nullable
+        ? `Enum schema at "${input.path}" must contain only string values or null.`
+        : `Enum schema at "${input.path}" must contain only string values.`,
+    );
   }
 
   return {
@@ -205,7 +223,7 @@ function getEnumNode(input: {
     description: getDescription(input.schema),
     required: input.required,
     nullable: input.nullable,
-    enumValues: input.schema.enum,
+    enumValues,
   };
 }
 

@@ -51,6 +51,19 @@ describe('inferTreeFromJson', () => {
     expect(getChild(tree, item, 'icon').type).toBe('string');
   });
 
+  it('preserves nullable fields when merging array object samples', () => {
+    const tree = inferTreeFromJson({
+      items: [{ id: null }, { id: 'item_123' }],
+    });
+
+    const items = getRootChildren(tree).find((field) => field.name === 'items');
+    const item = tree.nodes[items?.itemId || ''];
+    const id = getChild(tree, item, 'id');
+
+    expect(id.type).toBe('string');
+    expect(id.nullable).toBe(true);
+  });
+
   it('keeps root as an empty object for non-object samples', () => {
     const tree = inferTreeFromJson(['not', 'a', 'payload']);
 

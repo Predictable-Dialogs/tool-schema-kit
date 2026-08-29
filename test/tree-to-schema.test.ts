@@ -59,7 +59,7 @@ describe('treeToSchema', () => {
         },
         startMode: {
           type: ['string', 'null'],
-          enum: ['auto', 'manual'],
+          enum: ['auto', 'manual', null],
         },
       },
       required: ['agentId'],

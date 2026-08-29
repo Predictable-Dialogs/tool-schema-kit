@@ -117,23 +117,34 @@ function validateNode(input: {
   }
 
   if (node.type === 'enum') {
-    if (!Array.isArray(node.enumValues)) {
-      errors.push(`Enum field "${path}" must define at least one value.`);
-      visiting.delete(node.id);
-      visited.add(node.id);
-      return;
-    }
-
-    const values = node.enumValues.filter((value) =>
-      typeof value === 'string' && value.trim()
-    );
-    if (values.length === 0) {
-      errors.push(`Enum field "${path}" must define at least one value.`);
-    }
+    validateEnumNode(node, path, errors);
   }
 
   visiting.delete(node.id);
   visited.add(node.id);
+}
+
+function validateEnumNode(node: FieldNode, path: string, errors: string[]): void {
+  if (!Array.isArray(node.enumValues)) {
+    errors.push(`Enum field "${path}" must define at least one value.`);
+    return;
+  }
+
+  if (node.enumValues.length === 0) {
+    errors.push(`Enum field "${path}" must define at least one value.`);
+    return;
+  }
+
+  node.enumValues.forEach((value, index) => {
+    if (typeof value !== 'string') {
+      errors.push(`Enum field "${path}" value at index ${index} must be a string.`);
+      return;
+    }
+
+    if (!value.trim()) {
+      errors.push(`Enum field "${path}" value at index ${index} cannot be blank.`);
+    }
+  });
 }
 
 function validateObjectNode(input: {

@@ -40,9 +40,18 @@ This is not a full JSON Schema implementation. It supports the subset useful for
 - `string`, `number`, `integer`, `boolean`
 - `array` with exactly one `items` schema
 - required and optional object properties
-- string-only `enum`
+- string-only `enum` choices
 - `description`
 - nullable primitive and enum fields as `type: [T, "null"]`
+
+For nullable enum fields, `treeToSchema()` also includes `null` in the emitted `enum` array so the JSON Schema is valid for a `null` value:
+
+```json
+{
+  "type": ["string", "null"],
+  "enum": ["auto", "manual", null]
+}
+```
 
 Every object emitted by `treeToSchema()` includes:
 
@@ -51,6 +60,8 @@ Every object emitted by `treeToSchema()` includes:
   "additionalProperties": false
 }
 ```
+
+When importing an existing schema with `parseSupportedSchema()`, omitted `additionalProperties` and `additionalProperties: true` are accepted for convenience. The canonical output from `treeToSchema()` still normalizes every object to `additionalProperties: false`. Schema-valued `additionalProperties` is not supported.
 
 Unsupported keywords include `$ref`, `$defs`, `allOf`, `oneOf`, `anyOf`, `if`, `then`, `else`, `dependentRequired`, `dependentSchemas`, `patternProperties`, tuple-style arrays, `prefixItems`, `minimum`, `maximum`, `multipleOf`, `minLength`, `maxLength`, and regex `pattern`.
 
@@ -103,8 +114,8 @@ try {
         description: 'Agent identifier',
       },
       startMode: {
-        type: 'string',
-        enum: ['auto', 'manual'],
+        type: ['string', 'null'],
+        enum: ['auto', 'manual', null],
       },
     },
     required: ['agentId'],
@@ -117,7 +128,9 @@ try {
 }
 ```
 
-`UnsupportedSchemaError` identifies the first unsupported keyword and where it was found, so callers can show precise import errors.
+`UnsupportedSchemaError` identifies the first unsupported keyword and where it was found, so callers can show precise import errors. If a nullable enum includes `null`, `parseSupportedSchema()` records the field as `nullable: true` and keeps only string choices in `FieldNode.enumValues`.
+
+For object schemas, omitted `additionalProperties` and `additionalProperties: true` are imported successfully. They are normalized to `additionalProperties: false` the next time the tree is serialized with `treeToSchema()`.
 
 ### `validateTree(tree)`
 
@@ -170,8 +183,8 @@ Example output:
       "description": "Agent identifier"
     },
     "startMode": {
-      "type": "string",
-      "enum": ["auto", "manual"]
+      "type": ["string", "null"],
+      "enum": ["auto", "manual", null]
     }
   },
   "required": ["agentId"],
@@ -206,6 +219,16 @@ export interface FieldNode {
 export interface SchemaTree {
   rootId: string;
   nodes: Record<string, FieldNode>;
+}
+
+export interface SupportedJsonSchema {
+  type: string | string[];
+  description?: string;
+  properties?: Record<string, SupportedJsonSchema>;
+  required?: string[];
+  additionalProperties?: boolean;
+  items?: SupportedJsonSchema;
+  enum?: Array<string | null>;
 }
 ```
 

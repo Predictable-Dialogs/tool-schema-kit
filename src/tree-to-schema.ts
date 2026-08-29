@@ -70,12 +70,16 @@ function getTypeValue(type: string, nullable?: boolean): string | string[] {
   return nullable ? [type, 'null'] : type;
 }
 
-function getEnumValues(node: FieldNode): string[] {
-  const values: string[] = [];
+function getEnumValues(node: FieldNode): Array<string | null> {
+  const values: Array<string | null> = [];
   for (const value of node.enumValues || []) {
     if (!values.includes(value)) {
       values.push(value);
     }
+  }
+
+  if (node.nullable && !values.includes(null)) {
+    values.push(null);
   }
 
   return values;

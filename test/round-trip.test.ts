@@ -12,7 +12,7 @@ describe('schema round trip', () => {
         },
         startMode: {
           type: ['string', 'null'],
-          enum: ['auto', 'manual'],
+          enum: ['auto', 'manual', null],
         },
         theme: {
           type: 'object',
@@ -48,5 +48,71 @@ describe('schema round trip', () => {
     };
 
     expect(treeToSchema(parseSupportedSchema(schema))).toEqual(schema);
+  });
+
+  it('normalizes omitted and true additionalProperties to false', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        profile: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+          },
+        },
+        metadata: {
+          type: 'object',
+          properties: {
+            source: { type: 'string' },
+          },
+          additionalProperties: true,
+        },
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+            },
+            additionalProperties: true,
+          },
+        },
+      },
+    };
+
+    expect(treeToSchema(parseSupportedSchema(schema))).toEqual({
+      type: 'object',
+      properties: {
+        profile: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+          },
+          required: [],
+          additionalProperties: false,
+        },
+        metadata: {
+          type: 'object',
+          properties: {
+            source: { type: 'string' },
+          },
+          required: [],
+          additionalProperties: false,
+        },
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+            },
+            required: [],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    });
   });
 });

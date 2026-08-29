@@ -31,5 +31,5 @@ export interface SupportedJsonSchema {
   required?: string[];
   additionalProperties?: boolean;
   items?: SupportedJsonSchema;
-  enum?: string[];
+  enum?: Array<string | null>;
 }

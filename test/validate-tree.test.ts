@@ -84,4 +84,33 @@ describe('validateTree', () => {
       'Enum field "mode" must define at least one value.',
     ]);
   });
+
+  it('rejects invalid enum entries', () => {
+    const tree: SchemaTree = {
+      rootId: 'root',
+      nodes: {
+        root: {
+          id: 'root',
+          name: '',
+          type: 'object',
+          childIds: ['mode'],
+        },
+        mode: {
+          id: 'mode',
+          name: 'mode',
+          type: 'enum',
+          enumValues: ['ok', '', '   ', 1] as unknown as string[],
+        },
+      },
+    };
+
+    expect(validateTree(tree)).toEqual({
+      valid: false,
+      errors: [
+        'Enum field "mode" value at index 1 cannot be blank.',
+        'Enum field "mode" value at index 2 cannot be blank.',
+        'Enum field "mode" value at index 3 must be a string.',
+      ],
+    });
+  });
 });

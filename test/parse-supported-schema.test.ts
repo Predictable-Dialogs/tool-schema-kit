@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSupportedSchema } from '../src';
+import { parseSupportedSchema, UnsupportedSchemaError } from '../src';
 import { getChild, getRootChildren } from './test-utils';
 
 describe('parseSupportedSchema', () => {
@@ -13,7 +13,7 @@ describe('parseSupportedSchema', () => {
         },
         startMode: {
           type: ['string', 'null'],
-          enum: ['auto', 'manual'],
+          enum: ['auto', 'manual', null],
         },
         initialPrompts: {
           type: 'array',
@@ -52,4 +52,29 @@ describe('parseSupportedSchema', () => {
     expect(getChild(tree, item, 'text').required).toBe(true);
   });
 
+  it('rejects null enum values unless the enum is nullable', () => {
+    expect(() =>
+      parseSupportedSchema({
+        type: 'object',
+        properties: {
+          startMode: {
+            type: 'string',
+            enum: ['auto', null],
+          },
+        },
+        required: [],
+        additionalProperties: false,
+      }),
+    ).toThrow('Enum schema at "startMode" must contain only string values.');
+  });
+
+  it('rejects schema-valued additionalProperties', () => {
+    expect(() =>
+      parseSupportedSchema({
+        type: 'object',
+        properties: {},
+        additionalProperties: { type: 'string' },
+      }),
+    ).toThrow(UnsupportedSchemaError);
+  });
 });
