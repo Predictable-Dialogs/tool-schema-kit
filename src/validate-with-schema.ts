@@ -5,6 +5,15 @@ export interface SchemaValidationResult {
   errors: string[];
 }
 
+export interface SchemaValidationOptions {
+  allowAdditionalProperties?: boolean;
+  requireAtLeastOneValidProperty?: boolean;
+}
+
+interface ValidationState {
+  validPropertyCount: number;
+}
+
 type CompiledSchema =
   | { kind: 'string'; nullable: boolean }
   | { kind: 'number'; nullable: boolean; integer: boolean }
@@ -39,14 +48,23 @@ const ALLOWED_KEYWORDS = new Set([
 const MAX_ERRORS = 20;
 const compiledSchemaCache = new WeakMap<object, CompiledSchema>();
 
-export function validateWithSchema(schema: unknown, value: unknown): SchemaValidationResult {
+export function validateWithSchema(
+  schema: unknown,
+  value: unknown,
+  options: SchemaValidationOptions = {},
+): SchemaValidationResult {
   const errors: string[] = [];
   const compiledSchema = compileSchema(schema, '$', errors);
   if (!compiledSchema) {
     return { valid: false, errors };
   }
 
-  validateValue(compiledSchema, value, '$', errors);
+  const state: ValidationState = { validPropertyCount: 0 };
+  validateValue(compiledSchema, value, '$', errors, options, state);
+  if (options.requireAtLeastOneValidProperty && state.validPropertyCount === 0) {
+    addError(errors, 'Value must contain at least one valid schema-defined field.');
+  }
+
   return {
     valid: errors.length === 0,
     errors,
@@ -261,6 +279,8 @@ function validateValue(
   value: unknown,
   path: string,
   errors: string[],
+  options: SchemaValidationOptions,
+  state: ValidationState,
 ): void {
   if (hasTooManyErrors(errors)) {
     return;
@@ -296,10 +316,10 @@ function validateValue(
       }
       return;
     case 'object':
-      validateObjectValue(schema, value, path, errors);
+      validateObjectValue(schema, value, path, errors, options, state);
       return;
     case 'array':
-      validateArrayValue(schema, value, path, errors);
+      validateArrayValue(schema, value, path, errors, options, state);
       return;
   }
 }
@@ -309,6 +329,8 @@ function validateObjectValue(
   value: unknown,
   path: string,
   errors: string[],
+  options: SchemaValidationOptions,
+  state: ValidationState,
 ): void {
   if (!isRecord(value)) {
     addError(errors, `Value at "${path}" must be an object.`);
@@ -327,13 +349,18 @@ function validateObjectValue(
   for (const [name, childValue] of Object.entries(value)) {
     const childSchema = schema.properties[name];
     if (!childSchema) {
-      if (!schema.additionalProperties) {
+      if (!options.allowAdditionalProperties && !schema.additionalProperties) {
         addError(errors, `Value at "${path}" has unexpected field "${name}".`);
       }
       continue;
     }
 
-    validateValue(childSchema, childValue, getPropertyPath(path, name), errors);
+    const errorCountBefore = errors.length;
+    validateValue(childSchema, childValue, getPropertyPath(path, name), errors, options, state);
+    if (errors.length === errorCountBefore) {
+      state.validPropertyCount += 1;
+    }
+
     if (hasTooManyErrors(errors)) {
       return;
     }
@@ -345,6 +372,8 @@ function validateArrayValue(
   value: unknown,
   path: string,
   errors: string[],
+  options: SchemaValidationOptions,
+  state: ValidationState,
 ): void {
   if (!Array.isArray(value)) {
     addError(errors, `Value at "${path}" must be an array.`);
@@ -352,7 +381,7 @@ function validateArrayValue(
   }
 
   for (let index = 0; index < value.length; index += 1) {
-    validateValue(schema.items, value[index], `${path}[${index}]`, errors);
+    validateValue(schema.items, value[index], `${path}[${index}]`, errors, options, state);
     if (hasTooManyErrors(errors)) {
       return;
     }
