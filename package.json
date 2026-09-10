@@ -1,6 +1,6 @@
 {
   "name": "@manushya/tool-schema-kit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Utilities for editing and serializing supported API tool input schemas.",
   "license": "MIT",
   "type": "module",
