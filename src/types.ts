@@ -14,6 +14,7 @@ export interface FieldNode {
   description?: string;
   required?: boolean;
   nullable?: boolean;
+  additionalProperties?: boolean;
   enumValues?: string[];
   childIds?: string[];
   itemId?: string;

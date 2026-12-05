@@ -53,7 +53,7 @@ For nullable enum fields, `treeToSchema()` also includes `null` in the emitted `
 }
 ```
 
-Every object emitted by `treeToSchema()` includes:
+By default, objects emitted by `treeToSchema()` include:
 
 ```json
 {
@@ -61,7 +61,7 @@ Every object emitted by `treeToSchema()` includes:
 }
 ```
 
-When importing an existing schema with `parseSupportedSchema()`, omitted `additionalProperties` and `additionalProperties: true` are accepted for convenience. The canonical output from `treeToSchema()` still normalizes every object to `additionalProperties: false`. Schema-valued `additionalProperties` is not supported.
+Set `additionalProperties: true` on an object node to allow extra keys with any JSON value. Schema-valued `additionalProperties` is unsupported.
 
 Unsupported keywords include `$ref`, `$defs`, `allOf`, `oneOf`, `anyOf`, `if`, `then`, `else`, `dependentRequired`, `dependentSchemas`, `patternProperties`, tuple-style arrays, `prefixItems`, `minimum`, `maximum`, `multipleOf`, `minLength`, `maxLength`, and regex `pattern`.
 
@@ -130,7 +130,7 @@ try {
 
 `UnsupportedSchemaError` identifies the first unsupported keyword and where it was found, so callers can show precise import errors. If a nullable enum includes `null`, `parseSupportedSchema()` records the field as `nullable: true` and keeps only string choices in `FieldNode.enumValues`.
 
-For object schemas, omitted `additionalProperties` and `additionalProperties: true` are imported successfully. They are normalized to `additionalProperties: false` the next time the tree is serialized with `treeToSchema()`.
+For object schemas, `parseSupportedSchema()` preserves explicit `additionalProperties: true`. Omitted and explicit `false` values serialize as `additionalProperties: false`.
 
 ### `validateTree(tree)`
 

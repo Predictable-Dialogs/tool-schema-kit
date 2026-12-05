@@ -50,7 +50,7 @@ describe('schema round trip', () => {
     expect(treeToSchema(parseSupportedSchema(schema))).toEqual(schema);
   });
 
-  it('normalizes omitted and true additionalProperties to false', () => {
+  it('defaults omitted additionalProperties to false and preserves explicit true', () => {
     const schema = {
       type: 'object',
       properties: {
@@ -97,7 +97,7 @@ describe('schema round trip', () => {
             source: { type: 'string' },
           },
           required: [],
-          additionalProperties: false,
+          additionalProperties: true,
         },
         items: {
           type: 'array',
@@ -107,7 +107,7 @@ describe('schema round trip', () => {
               id: { type: 'string' },
             },
             required: [],
-            additionalProperties: false,
+            additionalProperties: true,
           },
         },
       },

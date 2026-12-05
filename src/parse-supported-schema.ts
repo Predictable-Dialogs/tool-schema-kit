@@ -143,6 +143,7 @@ function getObjectNode(
     description: getDescription(schema),
     required: input.required,
     childIds,
+    ...(schema.additionalProperties === true && { additionalProperties: true }),
   };
 }
 

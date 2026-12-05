@@ -94,6 +94,13 @@ function validateNode(input: {
     errors.push(`Field "${path}" cannot be nullable.`);
   }
 
+  if (
+    node.additionalProperties !== undefined &&
+    (node.type !== 'object' || typeof node.additionalProperties !== 'boolean')
+  ) {
+    errors.push(`Field "${path}" supports additionalProperties only as a boolean on an object.`);
+  }
+
   if (node.type === 'object') {
     validateObjectNode({
       tree,

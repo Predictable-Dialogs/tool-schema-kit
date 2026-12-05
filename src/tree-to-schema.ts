@@ -29,7 +29,7 @@ function nodeToSchema(node: FieldNode, tree: SchemaTree): SupportedJsonSchema {
       type: 'object',
       properties,
       required,
-      additionalProperties: false,
+      additionalProperties: node.additionalProperties === true,
     });
   }
 
